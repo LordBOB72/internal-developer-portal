@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { background-color: #0a0e17; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0f1623; }
+  ::-webkit-scrollbar-thumb { background: #1c2a40; border-radius: 3px; }
+
+  /* swagger-ui dark mode override */
+  .swagger-ui .info .title,
+  .swagger-ui .opblock-tag,
+  .swagger-ui .opblock .opblock-summary-operation-id,
+  .swagger-ui .opblock .opblock-summary-path { color: #e2e8f0 !important; }
+  .swagger-ui { filter: invert(0.88) hue-rotate(180deg); }
+}

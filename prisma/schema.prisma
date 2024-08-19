@@ -1,0 +1,101 @@
+// This is the full schema for the IDP. Anything structural goes here;
+// resist the temptation to denormalise — Prisma handles the joins fine.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Team {
+  id           String    @id @default(cuid())
+  name         String    @unique
+  slug         String    @unique
+  description  String?
+  oncallLink   String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  members      TeamMember[]
+  services     Service[]
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId    String
+  name      String
+  email     String
+  role      String   @default("member")  // member | lead
+  createdAt DateTime @default(now())
+
+  @@unique([teamId, email])
+}
+
+model Service {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  slug           String   @unique
+  description    String?
+  repoUrl        String?
+  language       String?
+  deployTarget   String?  // k8s | lambda | vm | etc
+  tier           Int      @default(2)   // 1=critical, 2=standard, 3=internal
+  status         String   @default("active")  // active | deprecated | archived
+  team           Team?    @relation(fields: [teamId], references: [id])
+  teamId         String?
+  openapiSpec    String?  // raw YAML/JSON
+  runbooks       Runbook[]
+  slos           Slo[]
+  dependencies   ServiceDependency[] @relation("SourceService")
+  dependents     ServiceDependency[] @relation("TargetService")
+  checklists     OnboardingChecklist[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model ServiceDependency {
+  id        String  @id @default(cuid())
+  source    Service @relation("SourceService", fields: [sourceId], references: [id], onDelete: Cascade)
+  sourceId  String
+  target    Service @relation("TargetService", fields: [targetId], references: [id], onDelete: Cascade)
+  targetId  String
+
+  @@unique([sourceId, targetId])
+}
+
+model Slo {
+  id             String   @id @default(cuid())
+  service        Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId      String
+  name           String
+  type           String   // availability | latency
+  target         Float    // e.g. 99.9 for 99.9%
+  currentValue   Float?
+  errorBudget    Float?   // remaining error budget %
+  updatedAt      DateTime @updatedAt
+  createdAt      DateTime @default(now())
+}
+
+model Runbook {
+  id          String   @id @default(cuid())
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId   String
+  title       String
+  content     String   // markdown
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model OnboardingChecklist {
+  id          String   @id @default(cuid())
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId   String
+  title       String
+  description String?
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+}
